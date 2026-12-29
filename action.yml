@@ -1,0 +1,48 @@
+name: pushme.party
+description: Push to your phone from a workflow, and wait for your tap before the next step runs.
+author: pushme.party
+branding:
+  icon: bell
+  color: purple
+
+inputs:
+  token:
+    description: The token of a source, from https://pushme.party/app/sources. Keep it in a secret.
+    required: true
+  message:
+    description: 'What the push says. Default: how the job is doing.'
+    required: false
+  title:
+    description: "Default: the repository's name."
+    required: false
+  buttons:
+    description: Up to 4, separated by commas or on lines of their own. With buttons, the step waits for an answer.
+    required: false
+  wait:
+    description: How many seconds to wait for the answer. 0 does not wait.
+    required: false
+    default: '300'
+  no-answer:
+    description: What to do when nobody answers in time. fail fails the step, continue goes on with an empty answer.
+    required: false
+    default: fail
+  priority:
+    description: inbox, quiet, normal, loud or emergency.
+    required: false
+  url:
+    description: 'A link to open. Default: this run.'
+    required: false
+  status:
+    description: Leave this alone. GitHub fills in how the job is doing.
+    required: false
+    default: ${{ job.status }}
+
+outputs:
+  id:
+    description: The push's id.
+  answer:
+    description: The button that was tapped, or its value. Empty when nobody answered.
+
+runs:
+  using: node24
+  main: index.mjs

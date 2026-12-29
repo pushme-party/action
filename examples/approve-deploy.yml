@@ -1,0 +1,41 @@
+# Copy to .github/workflows/deploy.yml.
+# Tests and builds, asks on your phone, and deploys only when you tap "Ship it". When nobody taps within half an hour, the
+# run fails.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One at a time, so an old question never approves a new version.
+concurrency: deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - run: npm ci && npm test && npm run build
+
+      - name: Ask before deploying
+        id: ask
+        uses: pushme-party/action@v1
+        with:
+          token: ${{ secrets.PUSHME_TOKEN }}
+          message: 'Deploy to production? ${{ github.event.head_commit.message }}'
+          buttons: Ship it, Not yet
+          wait: 1800
+
+      - name: Deploy
+        if: steps.ask.outputs.answer == 'Ship it'
+        run: npm run deploy
+
+      - name: Say how it went
+        if: always()
+        uses: pushme-party/action@v1
+        with:
+          token: ${{ secrets.PUSHME_TOKEN }}
