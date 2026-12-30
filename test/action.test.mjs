@@ -355,10 +355,13 @@ describe('asking', () => {
   test('each try waits for what is left of the time, not for what was left at the first', async () => {
     // Down for all but the last twenty seconds or so.
     api.isDown = (path) => path.endsWith('/answer.json') && Date.now() < api.askedAt + (80 * 1000) / SPEED
+    const firstLook = () => api.seen.find(({ path }) => path.endsWith('/answer.json')).at
     const { code, seconds } = await run({ ...question, wait: '100' })
     assert.equal(code, 1)
-    const back = api.seen.find(({ path, at }) => path.endsWith('/answer.json') && at >= api.askedAt + (80 * 1000) / SPEED)
-    assert.ok(Number(back.wait) <= 21, `it asked for ${back.wait} seconds with twenty left`)
+    // Its hundred seconds begin once it has heard that the question is out, which is when it first looks for an answer.
+    const tries = api.seen.filter(({ path }) => path.endsWith('/answer.json')).map(({ wait, at }) => ({ wait: Number(wait), left: 100 - ((at - firstLook()) * SPEED) / 1000 }))
+    assert.ok(tries.some(({ left }) => left <= 21), 'it tried again near the end')
+    for (const { wait, left } of tries) assert.ok(wait <= left + 2, `it asked for ${wait} seconds with ${left} left`)
     assert.ok(seconds < 130, `it took ${seconds} seconds`)
   })
 
